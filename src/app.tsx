@@ -19,7 +19,8 @@ import {
   OfflineBanner,
   VersionDropdown,
 } from '@/components';
-import { currentUser as queryCurrentUser } from '@/services/ant-design-pro/api';
+import { getPermissionInfo } from '@/services/permission';
+import { extractTokenFromURL } from '@/utils/token';
 import defaultSettings from '../config/defaultSettings';
 import { errorConfig } from './requestErrorConfig';
 
@@ -36,9 +37,12 @@ export async function getInitialState(): Promise<{
   fetchUserInfo?: () => Promise<API.CurrentUser | undefined>;
   settingDrawerOpen?: boolean;
 }> {
+  // 处理 SSO 登录回调：从 URL 中提取 token 并存储
+  extractTokenFromURL();
+
   const fetchUserInfo = async () => {
     try {
-      const msg = await queryCurrentUser({
+      const msg = await getPermissionInfo({
         skipErrorHandler: true,
       });
       return msg.data;

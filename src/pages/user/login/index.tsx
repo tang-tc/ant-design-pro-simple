@@ -19,9 +19,9 @@ import {
   useIntl,
   useModel,
 } from '@umijs/max';
-import { Alert, App, Button, Tabs } from 'antd';
+import { Alert, App, Button, Spin, Tabs } from 'antd';
 import { createStyles } from 'antd-style';
-import React, { startTransition, useState } from 'react';
+import React, { startTransition, useEffect, useState } from 'react';
 import { Footer } from '@/components';
 import { login } from '@/services/ant-design-pro/api';
 import { getFakeCaptcha } from '@/services/ant-design-pro/login';
@@ -127,6 +127,8 @@ const LoginMessage: React.FC<{
   );
 };
 
+const SSO_LOGIN_URL: string | undefined = process.env.SSO_LOGIN_URL;
+
 const Login: React.FC = () => {
   const [userLoginState, setUserLoginState] = useState<API.LoginResult>({});
   const [type, setType] = useState<string>('account');
@@ -134,6 +136,17 @@ const Login: React.FC = () => {
   const { styles } = useStyles();
   const { message } = App.useApp();
   const intl = useIntl();
+
+  // SSO 登录：跳转到外部登录页
+  useEffect(() => {
+    if (!SSO_LOGIN_URL) return;
+
+    const urlParams = new URL(window.location.href).searchParams;
+    const redirect = urlParams.get('redirect') || '/';
+    const callbackUrl = `${window.location.origin}${redirect}`;
+    const ssoUrl = `${SSO_LOGIN_URL}?redirect=${encodeURIComponent(callbackUrl)}`;
+    window.location.href = ssoUrl;
+  }, []);
 
   const fetchUserInfo = async () => {
     const userInfo = await initialState?.fetchUserInfo?.();
@@ -174,6 +187,39 @@ const Login: React.FC = () => {
     }
   };
   const { status, type: loginType } = userLoginState;
+
+  // SSO 登录：显示跳转中状态
+  if (SSO_LOGIN_URL) {
+    return (
+      <div className={styles.container}>
+        <Helmet>
+          <title>
+            {intl.formatMessage({
+              id: 'menu.login',
+              defaultMessage: '登录页',
+            })}
+            {Settings.title && ` - ${Settings.title}`}
+          </title>
+        </Helmet>
+        <div
+          style={{
+            flex: 1,
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+          }}
+        >
+          <Spin
+            size="large"
+            tip={intl.formatMessage({
+              id: 'pages.login.sso.redirecting',
+              defaultMessage: '正在跳转到登录页...',
+            })}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.container}>
